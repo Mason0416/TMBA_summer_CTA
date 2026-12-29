@@ -20,9 +20,6 @@ Core method: a strict in-sample / out-of-sample framework, systematic tests of m
 
 Returns are concentrated in a few strong trends: removing the 3 best trades lowers the in-sample Sharpe to 0.78 and the out-of-sample Sharpe to −0.60. The out-of-sample test is a directional check, not a high-confidence result.
 
-## Full report
-See `TMBA暑期報告.pdf` (in Chinese).
-
 ## Code layout
 
 ### Data processing
@@ -52,4 +49,7 @@ See `TMBA暑期報告.pdf` (in Chinese).
 - Boundary trades are assigned by entry time, so the out-of-sample period is independent and untouched by in-sample decisions
 
 ## Known limitations
-See "Known limitations" in the report, including the small sample and limits of the public data.
+1. **Trading costs:** NT$800 per contract round trip is a conservative estimate and does not model actual slippage; the add-on version trades more often (25 adds in-sample, 5 out-of-sample) and is more sensitive to costs.
+2. **Small out-of-sample sample:** only 473 trading days and 16 trades, so the out-of-sample result is a directional check, not a high-confidence statistical conclusion.
+3. **Investment-trust flow data:** the TAIFEX figure covers all investment trusts and cannot separate passive ETF hedging from active directional positions.
+4. **Leverage:** the add-on step scales exposure rather than improving efficiency; users must judge the absolute exposure and drawdown they can bear.
