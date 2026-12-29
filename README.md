@@ -1,40 +1,55 @@
-# TMBA暑期CTA — 台指期貨動能策略研究
+# TMBA Summer CTA — TAIEX Futures Momentum Strategy
 
-## 專案簡介
-基於Moskowitz, Ooi & Pedersen (2012)時序動能理論，開發台指期貨CTA策略。
-核心方法論：建立嚴謹的In-sample/Out-of-sample驗證框架，系統性測試多種濾網，
-避免過擬合，最終確定以三大法人籌碼(投信淨部位變化)為核心濾網的配方。
+## Overview
+A CTA strategy on TAIEX futures based on the time-series momentum theory of Moskowitz, Ooi & Pedersen (2012).
+Core method: a strict in-sample / out-of-sample framework, systematic tests of many filters to avoid overfitting, and a final recipe that uses institutional flows (the change in investment-trust net open interest) as its core filter.
 
-## 完整報告
-詳見：`TMBA暑期報告.pdf`
+## Final recipe
+- **Signal:** 20-day momentum (`Close / Close 20 days ago − 1`) on ratio-adjusted continuous daily bars; long only.
+- **Entry filter:** investment-trust net open interest (long − short) up over the last 5 days.
+- **Exit:** momentum below 0.
+- **Sizing:** open at 60% of NT$100M exposure; add once to 100% when the close breaks the prior 20-day high.
+- **Execution:** signal confirmed at the daily close; entries and adds at the D+1 15:00 night-session open.
+- **Costs:** NT$800 per contract round trip (fees, futures tax and slippage, conservative).
 
-## 核心程式碼結構
+## Results
+| Sample | Annual return | Sharpe | Max drawdown | Trades | Profit factor |
+|---|---|---|---|---|---|
+| In-sample (2018-06-05 → 2024-07-03) | 12.33% | 1.47 | −6.02% | 51 | 5.72 |
+| Out-of-sample (2024-07-04 → 2026-06-17) | 29.29% | 1.74 | −9.02% | 16 | 7.30 |
 
-### 資料處理
-- `aggregate_ratio_tradingday_v2.py`：將原始1分鐘K線資料整合成完整交易日、比例調整價格
-- `tsm_ratio_data_integration_check.py`：確認價格資料與三大法人籌碼、選擇權資料的日期對齊
+Returns are concentrated in a few strong trends: removing the 3 best trades lowers the in-sample Sharpe to 0.78 and the out-of-sample Sharpe to −0.60. The out-of-sample test is a directional check, not a high-confidence result.
 
-### 回測引擎
-- `tsm_ratio_D1_1500_engine.py`：D+1日15:00夜盤進場核心回測引擎
+## Full report
+See `TMBA暑期報告.pdf` (in Chinese).
 
-### In-sample驗證流程
-- `tsm_ratio_D1_1500_baseline_windows_insample.py`：Baseline與Long-only窗口敏感度測試
-- `tsm_ratio_D1_1500_8elements_insample.py`：8個獨立濾網元素測試(ADX、三大法人籌碼、突破訊號等)
-- `tsm_ratio_D1_1500_touxin_continuous.py`：投信Δ出場機制測試
-- `tsm_ratio_D1_1500_full_cross_8elements.py`：N=20完整255組交叉組合測試
-- `tsm_ratio_D1_1500_full_cross_N10_N60.py`：N=10、N=60的255組交叉組合測試
+## Code layout
 
-### 最終配方與驗證
-- `tsm_ratio_final_D1_1500_recalculate.py`：最終配方完整重算(In-sample/Out-sample)
-- `tsm_ratio_D1_1500_final_downturn_comparison.py`：四次系統性下跌對照分析
-- `tsm_ratio_D1_1500_three_way_100pct_comparison.py`：策略vs 0050三線對照
-- `tsm_ratio_final_full_trade_log.py`：完整交易明細產生腳本
+### Data processing
+- `aggregate_ratio_tradingday_v2.py`: aggregates raw 1-minute bars into full trading days with ratio-adjusted prices
+- `tsm_ratio_data_integration_check.py`: checks date alignment between prices, institutional open interest and options data
 
-## 方法論重點
-- In-sample：2018-06-05~2024-07-03
-- Out-sample：2024-07-04~2026-06-17(唯一一次驗證，不回頭調整參數)
-- 進場執行：D+1日15:00夜盤開盤價，非簡化收盤價假設
-- 邊界交易處理：依進場時間點歸屬，確保Out-sample完全獨立、未受In-sample決策污染
+### Backtest engine
+- `tsm_ratio_D1_1500_engine.py`: core backtest engine with entry at the D+1 15:00 night-session open
 
-## 已知限制
-詳見報告內「已知限制」章節，包含樣本量限制、資料公開限制等
+### In-sample validation
+- `tsm_ratio_D1_1500_baseline_windows_insample.py`: baseline and long-only window sensitivity
+- `tsm_ratio_D1_1500_8elements_insample.py`: tests of 8 independent filters (ADX, institutional flows, breakout, etc.)
+- `tsm_ratio_D1_1500_touxin_continuous.py`: tests an investment-trust-flow exit rule
+- `tsm_ratio_D1_1500_full_cross_8elements.py`: all 255 filter combinations for N=20
+- `tsm_ratio_D1_1500_full_cross_N10_N60.py`: all 255 combinations for N=10 and N=60
+
+### Final recipe and validation
+- `tsm_ratio_final_D1_1500_recalculate.py`: full recalculation of the final recipe (in-sample / out-of-sample)
+- `tsm_ratio_D1_1500_final_downturn_comparison.py`: comparison across four market drawdowns
+- `tsm_ratio_D1_1500_three_way_100pct_comparison.py`: strategy vs 0050 three-way comparison
+- `tsm_ratio_final_full_trade_log.py`: builds the full trade log
+
+## Methodology
+- In-sample: 2018-06-05 → 2024-07-03
+- Out-of-sample: 2024-07-04 → 2026-06-17 (run once, with no parameter changes afterwards)
+- Execution: entry at the D+1 15:00 night-session open, not a simplified close-price assumption
+- Boundary trades are assigned by entry time, so the out-of-sample period is independent and untouched by in-sample decisions
+
+## Known limitations
+See "Known limitations" in the report, including the small sample and limits of the public data.
